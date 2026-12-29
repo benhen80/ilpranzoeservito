@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Il Pranzo è Servito - TV Edition</title>
+<style>
+  :root {
+    --bg-dark: #14081e;
+    --bg-stage: #240d38;
+    --neon-gold: #ffd700;
+    --neon-pink: #ff2a85;
+    --neon-cyan: #00f0ff;
+    --neon-green: #39ff14;
+    --card-bg: #1e0b2e;
+    --text-light: #ffffff;
+    --focus-ring: #00f0ff;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  body {
+    background: radial-gradient(circle at center, var(--bg-stage) 0%, var(--bg-dark) 100%);
+    color: var(--text-light);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* Luci scenografiche */
+  .stage-lights {
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 12px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--neon-gold) 0px, var(--neon-gold) 15px,
+      transparent 15px, transparent 35px,
+      var(--neon-pink) 35px, var(--neon-pink) 50px,
+      transparent 50px, transparent 70px
+    );
+    box-shadow: 0 0 20px var(--neon-gold);
+    animation: marquee 2s linear infinite;
+    z-index: 10;
+  }
+
+  @keyframes marquee {
+    0% { background-position: 0 0; }
+    100% { background-position: 70px 0; }
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    padding: 18px 20px 8px;
+    z-index: 5;
+  }
+
+  h1 {
+    font-size: 2.6rem;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--neon-gold);
+    text-shadow: 0 0 10px #ff8c00, 0 0 25px #ff0055;
+    font-weight: 900;
+  }
+
+  /* Navigazione & Focus per Fire TV Stick */
+  .focusable {
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .focusable:focus, .focusable.focused {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 5px var(--focus-ring), 0 0 25px var(--focus-ring) !important;
+    border-color: #ffffff !important;
+    z-index: 20;
+  }
+
+  /* Schermate */
+  .screen {
+    display: none;
+    flex: 1;
+    width: 100%;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 15px 30px;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .screen.active {
+    display: flex;
+  }
+
+  /* Setup Screen */
+  #setup-screen {
+    flex-direction: column;
+    gap: 25px;
+    text-align: center;
+  }
+
+  .setup-box {
+    background: rgba(30, 11, 46, 0.9);
+    border: 3px solid var(--neon-gold);
+    border-radius: 20px;
+    padding: 35px 50px;
+    box-shadow: 0 0 40px rgba(255, 215, 0, 0.25);
+    max-width: 800px;
+    width: 100%;
+  }
+
+  .setup-title {
+    font-size: 1.8rem;
+    margin-bottom: 20px;
+    color: var(--neon-cyan);
+  }
+
+  .team-selector {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-bottom: 30px;
+  }
+
+  .btn {
+    background: linear-gradient(135deg, #ff2a85, #b0004b);
+    color: white;
+    border: 3px solid var(--neon-gold);
+    border-radius: 14px;
+    padding: 16px 32px;
+    font-size: 1.4rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.5);
+  }
+
+  .btn-secondary {
+    background: linear-gradient(135deg, #2b1347, #1a092e);
+    border-color: var(--neon-cyan);
+  }
+
+  .btn-selected {
+    background: linear-gradient(135deg, #00b4d8, #0077b6);
+    border-color: var(--neon-green);
+  }
+
+  /* Main Game Screen */
+  #game-screen {
+    flex-direction: row;
+    gap: 30px;
+    align-items: stretch;
+  }
+
+  /* Tabellone Squadre */
+  .scoreboard {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    justify-content: center;
+  }
+
+  .team-card {
+    background: var(--card-bg);
+    border: 3px solid #4a1c75;
+    border-radius: 16px;
+    padding: 16px 20px;
+    transition: all 0.3s ease;
+  }
+
+  .team-card.active-turn {
+    border-color: var(--neon-gold);
+    box-shadow: 0 0 25px rgba(255, 215, 0, 0.4);
+    background: #2d1145;
+  }
+
+  .team-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .team-name {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--neon-gold);
+  }
+
+  .team-calories {
+    font-size: 1.3rem;
+    font-weight: bold;
+    color: var(--neon-green);
+    background: rgba(0,0,0,0.4);
+    padding: 4px 12px;
+    border-radius: 20px;
+  }
+
+  .courses-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+
+  .course-badge {
+    background: rgba(255,255,255,0.08);
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 10px;
+    padding: 8px 4px;
+    text-align: center;
+    font-size: 0.85rem;
+    font-weight: bold;
+    opacity: 0.45;
+  }
+
+  .course-badge.won {
+    opacity: 1;
+    background: linear-gradient(135deg, #ffd700, #ff8c00);
+    color: #14081e;
+    border-color: #ffffff;
+    box-shadow: 0 0 10px var(--neon-gold);
+  }
+
+  /* Area Ruota Centrale */
+  .wheel-area {
+    flex: 1.1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .wheel-wrapper {
+    position: relative;
+    width: 390px;
+    height: 390px;
+    margin-bottom: 20px;
+  }
+
+  .wheel-pointer {
+    position: absolute;
+    top: -18px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 0;
+    height: 0;
+    border-left: 20px solid transparent;
+    border-right: 20px solid transparent;
+    border-top: 36px solid var(--neon-cyan);
+    filter: drop-shadow(0 0 10px var(--neon-cyan));
+    z-index: 15;
+  }
+
+  canvas#wheelCanvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 8px solid var(--neon-gold);
+    box-shadow: 0 0 35px rgba(255, 215, 0, 0.5);
+  }
+
+  .turn-banner {
+    font-size: 1.4rem;
+    font-weight: bold;
+    color: var(--neon-cyan);
+    margin-bottom: 12px;
+    text-align: center;
+  }
+
+  /* Modale Domanda / Sfida */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(10, 4, 18, 0.92);
+    z-index: 50;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+  }
+
+  .modal-overlay.active {
+    display: flex;
+  }
+
+  .modal-box {
+    background: var(--card-bg);
+    border: 4px solid var(--neon-gold);
+    border-radius: 24px;
+    padding: 35px 45px;
+    max-width: 1000px;
+    width: 100%;
+    box-shadow: 0 0 50px rgba(255, 42, 133, 0.5);
+    text-align: center;
+  }
+
+  .modal-category {
+    display: inline-block;
+    background: var(--neon-pink);
+    color: white;
+    padding: 8px 24px;
+    border-radius: 30px;
+    font-size: 1.3rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    letter-spacing: 1px;
+  }
+
+  .modal-question {
+    font-size: 2rem;
+    font-weight: bold;
+    line-height: 1.35;
+    margin-bottom: 30px;
+    color: #ffffff;
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+
+  .option-btn {
+    background: #2c1245;
+    border: 3px solid var(--neon-cyan);
+    color: white;
+    padding: 20px;
+    border-radius: 16px;
+    font-size: 1.4rem;
+    font-weight: bold;
+    text-align: left;
+  }
+
+  .option-btn.correct {
+    background: #14532d !important;
+    border-color: var(--neon-green) !important;
+  }
+
+  .option-btn.wrong {
+    background: #7f1d1d !important;
+    border-color: #ff4444 !important;
+  }
+
+  .challenge-actions {
+    display: flex;
+    justify-content: center;
+    gap: 25px;
+    margin-top: 20px;
+  }
+
+  /* Schermata Vittoria */
+  #win-screen {
+    flex-direction: column;
+    text-align: center;
+    gap: 25px;
+  }
+
+  .win-title {
+    font-size: 3.5rem;
+    color: var(--neon-gold);
+    text-shadow: 0 0 25px var(--neon-pink);
+  }
+
+  footer {
+    text-align: center;
+    padding: 10px;
+    font-size: 1rem;
+    color: rgba(255,255,255,0.65);
+    background: rgba(0,0,0,0.3);
+  }
+</style>
+</head>
+<body>
+
+<div class="stage-lights"></div>
+
+<header>
+  <h1>🍽️ Il Pranzo è Servito 🍽️</h1>
+</header>
+
+<!-- SCHERMATA INIZIALE -->
+<div id="setup-screen" class="screen active">
+  <div class="setup-box">
+    <div class="setup-title">Quante squadre partecipano alla sfida?</div>
+    <div class="team-selector">
+      <button class="btn btn-secondary focusable team-count-btn btn-selected" data-count="2" tabindex="0">2 Squadre</button>
+      <button class="btn btn-secondary focusable team-count-btn" data-count="3" tabindex="0">3 Squadre</button>
+      <button class="btn btn-secondary focusable team-count-btn" data-count="4" tabindex="0">4 Squadre</button>
+    </div>
+    <p style="font-size: 1.2rem; margin-bottom: 25px; color: #ddd;">
+      Obiettivo: Completa tutte e <strong>5 le portate</strong> (Primo, Secondo, Formaggio, Dolce, Frutta) o accumula più calorie!
+    </p>
+    <button id="start-game-btn" class="btn focusable" tabindex="0">Inizia la Partita ▶</button>
+  </div>
+</div>
+
+<!-- SCHERMATA DI GIOCO -->
+<div id="game-screen" class="screen">
+  <div class="scoreboard" id="scoreboard"></div>
+
+  <div class="wheel-area">
+    <div class="turn-banner" id="turn-banner">Turno di: Squadra 1</div>
+    <div class="wheel-wrapper">
+      <div class="wheel-pointer"></div>
+      <canvas id="wheelCanvas" width="420" height="420"></canvas>
+    </div>
+    <button id="spin-btn" class="btn focusable" tabindex="0">🎡 Gira la Ruota</button>
+  </div>
+</div>
+
+<!-- SCHERMATA VITTORIA -->
+<div id="win-screen" class="screen">
+  <div class="setup-box">
+    <div class="win-title" id="winner-text">🏆 Il Pranzo è Servito! 🏆</div>
+    <p id="winner-details" style="font-size: 1.6rem; margin: 20px 0;"></p>
+    <button id="restart-btn" class="btn focusable" tabindex="0">Nuova Partita 🔄</button>
+  </div>
+</div>
+
+<!-- MODALE DOMANDA / SFIDA -->
+<div id="question-modal" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-category" id="modal-category">Categoria</div>
+    <div class="modal-question" id="modal-question">Testo della domanda</div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<footer>
+  Usa le <strong>Frecce Direzionali</strong> del telecomando Fire TV Stick per spostarti e il tasto <strong>OK</strong> per confermare.
+</footer>
+
+<script>
+// Configurazione Spicchi Ruota
+const slices = [
+  { label: "PRIMO", color: "#e63946", type: "course", courseIndex: 0, cal: 350 },
+  { label: "SFIDA PRATICA", color: "#9b5de5", type: "challenge", cal: 250 },
+  { label: "SECONDO", color: "#f4a261", type: "course", courseIndex: 1, cal: 400 },
+  { label: "DIETA (-200)", color: "#457b9d", type: "diet", cal: -200 },
+  { label: "FORMAGGIO", color: "#e9c46a", type: "course", courseIndex: 2, cal: 200 },
+  { label: "JOLLY PORTATA", color: "#00bbf9", type: "jolly", cal: 300 },
+  { label: "DOLCE", color: "#f15bb5", type: "course", courseIndex: 3, cal: 300 },
+  { label: "FRUTTA", color: "#2a9d8f", type: "course", courseIndex: 4, cal: 150 }
+];
+
+const coursesNames = ["🍝 Primo", "🥩 Secondo", "🧀 Formaggio", "🍰 Dolce", "🍎 Frutta"];
+
+// Database Domande
+const quizQuestions = [
+  { q: "Qual è l'ingrediente principale della salsa carbonara tradizionale?", opts: ["Pancetta e panna", "Guanciale e tuorlo d'uovo", "Prosciutto cotto e latte", "Speck e burro"], ans: 1 },
+  { q: "In quale regione italiana nasce il tiramisù?", opts: ["Sicilia", "Lombardia", "Veneto / Friuli-Venezia Giulia", "Toscana"], ans: 2 },
+  { q: "Chi conduceva la prima storica edizione de 'Il Pranzo è Servito' nel 1982?", opts: ["Mike Bongiorno", "Corrado", "Raimondo Vianello", "Pippo Baudo"], ans: 1 },
+  { q: "Quale formaggio è indispensabile per il vero pesto alla genovese?", opts: ["Gorgonzola", "Parmigiano Reggiano e Pecorino", "Mozzarella di bufala", "Taleggio"], ans: 1 },
+  { q: "Qual è il frutto simbolo della città di Sorrento?", opts: ["L'arancia rossa", "Il limone", "Il bergamotto", "Il mandarino"], ans: 1 },
+  { q: "Quanti minuti dura in media la cottura degli spaghetti al dente?", opts: ["2-3 minuti", "8-10 minuti", "18-20 minuti", "25 minuti"], ans: 1 },
+  { q: "Quale tra questi NON è un taglio di carne bovina?", opts: ["Fiorentina", "Filetto", "Arista", "Fassona"], ans: 2 },
+  { q: "Cosa significa l'espressione culinaria 'mantecare'?", opts: ["Friggere in olio bollente", "Rendere cremoso un piatto mescolando", "Tagliare a cubetti piccoli", "Cuocere al vapore"], ans: 1 },
+  { q: "Quale spezia dona il tipico colore giallo al risotto alla milanese?", opts: ["Curcuma", "Curry", "Zafferano", "Paprika"], ans: 2 },
+  { q: "In quale città italiana è stata inventata la pizza Margherita?", opts: ["Roma", "Napoli", "Palermo", "Bologna"], ans: 1 },
+  { q: "Quale vitamina è maggiormente presente nelle arance?", opts: ["Vitamina D", "Vitamina B12", "Vitamina C", "Vitamina K"], ans: 2 },
+  { q: "Che tipo di pasta sono i 'pizzoccheri'?", opts: ["Pasta di grano saraceno", "Pasta all'uovo ripiena", "Gnocchi di patate", "Pasta di riso"], ans: 0 },
+  { q: "Quale dolce natalizio è tipico di Verona?", opts: ["Panettone", "Pandoro", "Cassata", "Struffoli"], ans: 1 },
+  { q: "Qual è l'ingrediente base della polenta?", opts: ["Farina di mais", "Farina di castagne", "Farina di ceci", "Semola di grano duro"], ans: 0 },
+  { q: "Quale frutto contiene più potassio?", opts: ["Mela", "Banana", "Pera", "Fragola"], ans: 1 }
+];
+
+// Database Sfide Pratiche
+const practicalChallenges = [
+  "SFIDA LAMPO: Elenca 5 ingredienti per una pizza capricciosa in 10 secondi!",
+  "SFIDA MIMO: Mima la preparazione di una pizza senza parlare. La tua squadra deve indovinare!",
+  "SFIDA VOCALE: Canta il ritornello di una famosa canzone italiana legata al cibo o all'estate!",
+  "SFIDA MEMORIA: Nomina 4 formaggi italiani DOP senza esitare!",
+  "SFIDA EQUILIBRIO: Resta su una gamba sola per 15 secondi mentre rispondi a 3 domande dei tuoi avversari!"
+];
+
+let teamCount = 2;
+let teams = [];
+let currentTeamIndex = 0;
+let currentRotation = 0;
+let isSpinning = false;
+let usedQuestions = [];
+
+// Audio sintetizzato per feedback TV senza file esterni
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playTone(freq, type, duration) {
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+  gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
+}
+
+// Disegno Ruota
+const canvas = document.getElementById("wheelCanvas");
+const ctx = canvas.getContext("2d");
+
+function drawWheel() {
+  const numSlices = slices.length;
+  const arc = (2 * Math.PI) / numSlices;
+  const radius = canvas.width / 2;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  for (let i = 0; i < numSlices; i++) {
+    const angle = i * arc;
+    ctx.beginPath();
+    ctx.fillStyle = slices[i].color;
+    ctx.moveTo(radius, radius);
+    ctx.arc(radius, radius, radius - 5, angle, angle + arc);
+    ctx.lineTo(radius, radius);
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Testo spicchio
+    ctx.save();
+    ctx.translate(radius, radius);
+    ctx.rotate(angle + arc / 2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "bold 17px Segoe UI, sans-serif";
+    ctx.shadowColor = "rgba(0,0,0,0.8)";
+    ctx.shadowBlur = 4;
+    ctx.fillText(slices[i].label, radius - 22, 6);
+    ctx.restore();
+  }
+
+  // Centro ruota
+  ctx.beginPath();
+  ctx.arc(radius, radius, 32, 0, 2 * Math.PI);
+  ctx.fillStyle = "#ffd700";
+  ctx.fill();
+  ctx.strokeStyle = "#14081e";
+  ctx.lineWidth = 5;
+  ctx.stroke();
+}
+
+// Gestione Setup
+document.querySelectorAll(".team-count-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".team-count-btn").forEach(b => b.classList.remove("btn-selected"));
+    btn.classList.add("btn-selected");
+    teamCount = parseInt(btn.dataset.count);
+    playTone(520, "sine", 0.1);
+  });
+});
+
+document.getElementById("start-game-btn").addEventListener("click", () => {
+  initGame();
+  playTone(660, "triangle", 0.25);
+});
+
+document.getElementById("restart-btn").addEventListener("click", () => {
+  switchScreen("setup-screen");
+  setFocusFirst();
+});
+
+function switchScreen(screenId) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(screenId).classList.add("active");
+}
+
+function initGame() {
+  teams = [];
+  const teamNames = ["Squadra Rossa", "Squadra Blu", "Squadra Gialla", "Squadra Verde"];
+  for (let i = 0; i < teamCount; i++) {
+    teams.push({
+      name: teamNames[i],
+      calories: 0,
+      courses: [false, false, false, false, false]
+    });
+  }
+  currentTeamIndex = 0;
+  usedQuestions = [];
+  renderScoreboard();
+  updateTurnBanner();
+  switchScreen("game-screen");
+  drawWheel();
+  setTimeout(() => document.getElementById("spin-btn").focus(), 100);
+}
+
+function renderScoreboard() {
+  const sb = document.getElementById("scoreboard");
+  sb.innerHTML = "";
+  teams.forEach((t, idx) => {
+    const card = document.createElement("div");
+    card.className = "team-card" + (idx === currentTeamIndex ? " active-turn" : "");
+    
+    let coursesHtml = "";
+    coursesNames.forEach((cName, cIdx) => {
+      coursesHtml += `<div class="course-badge ${t.courses[cIdx] ? 'won' : ''}">${cName}</div>`;
+    });
+
+    card.innerHTML = `
+      <div class="team-header">
+        <div class="team-name">${t.name}</div>
+        <div class="team-calories">${t.calories} kcal</div>
+      </div>
+      <div class="courses-grid">${coursesHtml}</div>
+    `;
+    sb.appendChild(card);
+  });
+}
+
+function updateTurnBanner() {
+  document.getElementById("turn-banner").innerText = `🎯 Turno di: ${teams[currentTeamIndex].name}`;
+}
+
+// Rotazione Ruota
+document.getElementById("spin-btn").addEventListener("click", spinWheel);
+
+function spinWheel() {
+  if (isSpinning) return;
+  isSpinning = true;
+  document.getElementById("spin-btn").disabled = true;
+
+  const extraSpins = 5 + Math.floor(Math.random() * 5);
+  const randomAngle = Math.floor(Math.random() * 360);
+  const totalDegrees = extraSpins * 360 + randomAngle;
+  currentRotation += totalDegrees;
+
+  canvas.style.transition = "transform 3.5s cubic-bezier(0.17, 0.67, 0.12, 0.99)";
+  canvas.style.transform = `rotate(${currentRotation}deg)`;
+
+  // Suono tick simulato
+  let ticks = 0;
+  const tickInterval = setInterval(() => {
+    playTone(300 + (ticks % 4) * 50, "square", 0.04);
+    ticks++;
+    if (ticks > 22) clearInterval(tickInterval);
+  }, 140);
+
+  setTimeout(() => {
+    isSpinning = false;
+    document.getElementById("spin-btn").disabled = false;
+
+    // Calcolo spicchio vincente (il puntatore è in alto a 270° rispetto allo 0° a destra)
+    const normalizedDeg = currentRotation % 360;
+    const pointerAngle = (270 - normalizedDeg + 360) % 360;
+    const sliceAngle = 360 / slices.length;
+    const winningIndex = Math.floor(pointerAngle / sliceAngle);
+
+    handleSliceResult(slices[winningIndex]);
+  }, 3600);
+}
+
+function handleSliceResult(slice) {
+  const team = teams[currentTeamIndex];
+
+  if (slice.type === "diet") {
+    playTone(180, "sawtooth", 0.4);
+    team.calories = Math.max(0, team.calories + slice.cal);
+    showSimpleModal("🥗 Oh no! La Dieta!", `${team.name} perde 200 calorie! Si passa il turno.`, () => {
+      nextTurn();
+    });
+    return;
+  }
+
+  if (slice.type === "jolly") {
+    playTone(780, "sine", 0.4);
+    const missingIdx = team.courses.findIndex(c => !c);
+    if (missingIdx !== -1) {
+      team.courses[missingIdx] = true;
+      team.calories += slice.cal;
+      showSimpleModal("🌟 JOLLY PORTATA!", `${team.name} conquista automaticamente: ${coursesNames[missingIdx]} (+${slice.cal} kcal)!`, () => {
+        checkWinOrNext();
+      });
+    } else {
+      checkWinOrNext();
+    }
+    return;
+  }
+
+  if (slice.type === "challenge") {
+    playTone(600, "triangle", 0.3);
+    const challenge = practicalChallenges[Math.floor(Math.random() * practicalChallenges.length)];
+    showChallengeModal(challenge, slice.cal);
+    return;
+  }
+
+  if (slice.type === "course") {
+    playTone(550, "sine", 0.25);
+    showQuestionModal(slice);
+  }
+}
+
+function getNextQuestion() {
+  if (usedQuestions.length >= quizQuestions.length) usedQuestions = [];
+  let idx;
+  do {
+    idx = Math.floor(Math.random() * quizQuestions.length);
+  } while (usedQuestions.includes(idx));
+  usedQuestions.push(idx);
+  return quizQuestions[idx];
+}
+
+function showQuestionModal(slice) {
+  const qData = getNextQuestion();
+  const modal = document.getElementById("question-modal");
+  document.getElementById("modal-category").innerText = `Portata in palio: ${coursesNames[slice.courseIndex]} (${slice.cal} kcal)`;
+  document.getElementById("modal-question").innerText = qData.q;
+
+  const body = document.getElementById("modal-body");
+  body.innerHTML = `<div class="options-grid"></div>`;
+  const grid = body.querySelector(".options-grid");
+
+  qData.opts.forEach((optText, i) => {
+    const btn = document.createElement("button");
+    btn.className = "option-btn focusable";
+    btn.tabIndex = 0;
+    btn.innerText = `${["A", "B", "C", "D"][i]}. ${optText}`;
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".option-btn").forEach(b => b.disabled = true);
+      if (i === qData.ans) {
+        btn.classList.add("correct");
+        playTone(880, "sine", 0.35);
+        teams[currentTeamIndex].courses[slice.courseIndex] = true;
+        teams[currentTeamIndex].calories += slice.cal;
+        setTimeout(() => {
+          modal.classList.remove("active");
+          checkWinOrNext();
+        }, 1400);
+      } else {
+        btn.classList.add("wrong");
+        grid.children[qData.ans].classList.add("correct");
+        playTone(160, "sawtooth", 0.4);
+        setTimeout(() => {
+          modal.classList.remove("active");
+          nextTurn();
+        }, 1800);
+      }
+    });
+    grid.appendChild(btn);
+  });
+
+  modal.classList.add("active");
+  setTimeout(() => grid.children[0].focus(), 100);
+}
+
+function showChallengeModal(challengeText, cal) {
+  const modal = document.getElementById("question-modal");
+  document.getElementById("modal-category").innerText = `🎭 Sfida Pratica (${cal} kcal)`;
+  document.getElementById("modal-question").innerText = challengeText;
+
+  const body = document.getElementById("modal-body");
+  body.innerHTML = `
+    <div class="challenge-actions">
+      <button id="chal-ok" class="btn focusable" tabindex="0">✅ Sfida Superata!</button>
+      <button id="chal-fail" class="btn btn-secondary focusable" tabindex="0">❌ Non Superata</button>
+    </div>
+  `;
+
+  document.getElementById("chal-ok").addEventListener("click", () => {
+    playTone(880, "sine", 0.3);
+    const team = teams[currentTeamIndex];
+    team.calories += cal;
+    const missingIdx = team.courses.findIndex(c => !c);
+    if (missingIdx !== -1) team.courses[missingIdx] = true;
+    modal.classList.remove("active");
+    checkWinOrNext();
+  });
+
+  document.getElementById("chal-fail").addEventListener("click", () => {
+    playTone(180, "sawtooth", 0.3);
+    modal.classList.remove("active");
+    nextTurn();
+  });
+
+  modal.classList.add("active");
+  setTimeout(() => document.getElementById("chal-ok").focus(), 100);
+}
+
+function showSimpleModal(title, text, callback) {
+  const modal = document.getElementById("question-modal");
+  document.getElementById("modal-category").innerText = title;
+  document.getElementById("modal-question").innerText = text;
+  const body = document.getElementById("modal-body");
+  body.innerHTML = `<button id="modal-continue" class="btn focusable" tabindex="0">Continua ▶</button>`;
+
+  document.getElementById("modal-continue").addEventListener("click", () => {
+    modal.classList.remove("active");
+    callback();
+  });
+
+  modal.classList.add("active");
+  setTimeout(() => document.getElementById("modal-continue").focus(), 100);
+}
+
+function checkWinOrNext() {
+  renderScoreboard();
+  const team = teams[currentTeamIndex];
+  const allCoursesWon = team.courses.every(c => c === true);
+
+  if (allCoursesWon) {
+    playTone(523, "sine", 0.15);
+    setTimeout(() => playTone(659, "sine", 0.15), 150);
+    setTimeout(() => playTone(784, "sine", 0.3), 300);
+
+    document.getElementById("winner-text").innerText = `🏆 ${team.name} Vince! 🏆`;
+    document.getElementById("winner-details").innerText = `Ha completato tutte le 5 portate totalizzando ${team.calories} kcal!`;
+    switchScreen("win-screen");
+    setTimeout(() => document.getElementById("restart-btn").focus(), 100);
+  } else {
+    nextTurn();
+  }
+}
+
+function nextTurn() {
+  currentTeamIndex = (currentTeamIndex + 1) % teamCount;
+  renderScoreboard();
+  updateTurnBanner();
+  setTimeout(() => document.getElementById("spin-btn").focus(), 100);
+}
+
+// Navigazione con Frecce Direzionali Telecomando Fire TV Stick (D-Pad)
+document.addEventListener("keydown", (e) => {
+  const focusables = Array.from(document.querySelectorAll(".focusable")).filter(el => {
+    return el.offsetParent !== null && !el.disabled;
+  });
+
+  if (focusables.length === 0) return;
+
+  const currentIndex = focusables.indexOf(document.activeElement);
+
+  if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+    e.preventDefault();
+    const nextIdx = (currentIndex + 1) % focusables.length;
+    focusables[nextIdx].focus();
+    playTone(400, "sine", 0.03);
+  } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+    e.preventDefault();
+    const prevIdx = (currentIndex - 1 + focusables.length) % focusables.length;
+    focusables[prevIdx].focus();
+    playTone(400, "sine", 0.03);
+  }
+});
+
+function setFocusFirst() {
+  const first = document.querySelector(".screen.active .focusable");
+  if (first) first.focus();
+}
+
+window.onload = setFocusFirst;
+</script>
+</body>
+</html>
